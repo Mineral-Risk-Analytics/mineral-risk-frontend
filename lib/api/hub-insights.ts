@@ -46,12 +46,43 @@ export interface PublicInsightPost {
   status: "draft" | "published" | "archived";
 }
 
+/** List-item shape of GET /posts — mirrors InsightPostListItem
+ *  (app/schemas/intelligence.py). Extracted from the feed page's inline
+ *  interface (2026-11-30) so the server feed page and sitemap share it. */
+export interface PublicInsightPostListItem {
+  id: number;
+  slug: string;
+  title: string;
+  content_type: ContentType;
+  materials: string[] | null;
+  geographies: string[] | null;
+  summary: string | null;
+  read_time_minutes: number | null;
+  published_at: string | null;
+  pinned: boolean;
+  tags: string[] | null;
+  pillar: string | null;
+  risk_band: "low" | "med" | "high" | "crit" | null;
+}
+
+interface PublicPostsPage {
+  data: PublicInsightPostListItem[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error(`${res.status}`);
   }
   return res.json() as Promise<T>;
+}
+
+/** Published posts, pinned-first then published_at DESC (server order). */
+export function listPublicPosts(limit = 50) {
+  return getJson<PublicPostsPage>(`${BASE}/posts?limit=${limit}`);
 }
 
 export function getPublicPost(slug: string) {

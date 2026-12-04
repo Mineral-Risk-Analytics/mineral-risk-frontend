@@ -2,6 +2,10 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
 const isPublicRoute = createRouteMatcher([
+  // Root is public (2026-12-04): app/page.tsx routes visitors to the hub
+  // and signed-in users to the dashboard — without this entry Clerk
+  // bounced anonymous visitors to /login before that redirect could run.
+  "/",
   "/login(.*)",
   "/api/webhooks/(.*)",
   "/intelligence(.*)",

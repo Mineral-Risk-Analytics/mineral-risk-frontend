@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
 import { Source_Serif_4 } from "next/font/google";
+import {
+  organizationJsonLd,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_URL,
+  websiteJsonLd,
+} from "@/lib/seo";
 import "./hub.css";
 
 const sourceSerif = Source_Serif_4({
@@ -10,16 +17,32 @@ const sourceSerif = Source_Serif_4({
 });
 
 export const metadata: Metadata = {
-  title: "Mineral Risk Analytics — Supply Chain Intelligence",
-  description:
-    "Regulatory and supply chain risk analysis for critical battery minerals. " +
-    "Lithium, cobalt, graphite, nickel — concentration risk, geopolitical trade, " +
-    "and compliance signals tracked by our scoring engine.",
+  title: `${SITE_NAME} — Supply Chain Intelligence`,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    siteName: SITE_NAME,
+    type: "website",
+    url: SITE_URL,
+    title: `${SITE_NAME} — Supply Chain Intelligence`,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary",
+    title: `${SITE_NAME} — Supply Chain Intelligence`,
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function HubLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className={`ih-root ${sourceSerif.variable}`}>
+      {/* Site-level structured data (SEO pass 2026-11-30). */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify([organizationJsonLd(), websiteJsonLd()]),
+        }}
+      />
       {children}
     </div>
   );

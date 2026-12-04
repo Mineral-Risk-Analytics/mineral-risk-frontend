@@ -1,8 +1,11 @@
 /** Shared helpers for the hub smoke suite. */
 import { expect, type Page } from "@playwright/test";
 
+// `||`, not `??` (2026-12-04): same fix as playwright.config.ts — CI's
+// `${{ vars.E2E_API_URL }}` is an empty string when the variable is
+// undefined, and empty must fall back to the default.
 export const API_BASE =
-  process.env.E2E_API_URL ??
+  process.env.E2E_API_URL ||
   "https://data-ingestion-reporting-development.up.railway.app";
 
 /** Wait until a page has real content and no skeletons left.

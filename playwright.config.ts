@@ -20,7 +20,11 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? "https://dev.mineralriskanalytics.com",
+    // `||`, not `??` (2026-12-04): CI passes `${{ vars.E2E_BASE_URL }}`,
+    // which is an EMPTY STRING when the repo variable is undefined — ??
+    // kept it, producing baseURL "" and "Cannot navigate to invalid URL"
+    // on every spec's first goto. Empty must fall back to the default.
+    baseURL: process.env.E2E_BASE_URL || "https://dev.mineralriskanalytics.com",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     navigationTimeout: 60_000,

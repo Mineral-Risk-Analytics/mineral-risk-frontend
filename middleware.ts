@@ -8,6 +8,10 @@ const isPublicRoute = createRouteMatcher([
   "/",
   "/login(.*)",
   "/api/webhooks/(.*)",
+  // Public newsletter signup (2026-12-04): the hub's SubscribeBox posts
+  // here from logged-out visitors — without this entry auth.protect()
+  // answered them 404. The route handler does its own input validation.
+  "/api/subscribe",
   "/intelligence(.*)",
 ]);
 

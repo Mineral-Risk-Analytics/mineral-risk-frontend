@@ -24,10 +24,14 @@ test.describe("article pages", () => {
     await expect(page.locator(".ih-recent-list a").first()).toBeVisible();
   });
 
-  test("unknown article slug shows the not-found state, not a crash", async ({
+  test("unknown article slug returns a real 404, not a crash", async ({
     page,
   }) => {
-    await page.goto("/intelligence/this-article-does-not-exist-xyz");
-    await expect(page.getByText("Article not found.")).toBeVisible();
+    // SSR pass (2026-12-04): unknown slugs are server-side notFound() —
+    // a true 404 status (what crawlers need), no longer the client-side
+    // soft "Article not found." message with a 200.
+    const resp = await page.goto("/intelligence/this-article-does-not-exist-xyz");
+    expect(resp?.status()).toBe(404);
+    await expect(page.getByText(/not.*found/i).first()).toBeVisible();
   });
 });

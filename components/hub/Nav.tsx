@@ -15,6 +15,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
+import { SubscribeModal } from "./SubscribeModal";
 import { TabLabel } from "./types";
 
 const TABS: TabLabel[] = ["All", "Analysis", "Signal", "Report", "News"];
@@ -40,6 +42,8 @@ interface NavProps {
 }
 
 export function Nav({ section = "intelligence", activeTab, onTab, tabs }: NavProps) {
+  // Subscribe dialog (2026-12-04) — the button was a dead placeholder.
+  const [subOpen, setSubOpen] = useState(false);
   return (
     <header className="ih-nav-wrap">
       <div className="ih-gradient-bar" />
@@ -64,9 +68,12 @@ export function Nav({ section = "intelligence", activeTab, onTab, tabs }: NavPro
               {l.label}
             </Link>
           ))}
-          <button className="ih-btn-primary">Subscribe</button>
+          <button className="ih-btn-primary" onClick={() => setSubOpen(true)}>
+            Subscribe
+          </button>
         </nav>
       </div>
+      <SubscribeModal open={subOpen} onClose={() => setSubOpen(false)} />
       {activeTab !== undefined && onTab !== undefined ? (
         <div className="ih-tabs">
           <div className="ih-tabs-inner">

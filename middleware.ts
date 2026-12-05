@@ -12,6 +12,9 @@ const isPublicRoute = createRouteMatcher([
   // here from logged-out visitors — without this entry auth.protect()
   // answered them 404. The route handler does its own input validation.
   "/api/subscribe",
+  // One-click unsubscribe from emails (2026-12-04): recipients are logged
+  // out by definition; the route verifies its own HMAC token.
+  "/api/unsubscribe",
   "/intelligence(.*)",
 ]);
 

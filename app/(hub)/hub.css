@@ -265,6 +265,14 @@
 .ih-subscribe input::placeholder { color: var(--cream-muted); }
 .ih-subscribe input:focus { border-color: rgba(200,98,58,0.5); }
 
+/* Subscribe dialog (2026-12-04) — the nav CTA opens the one SubscribeBox
+   in a portal overlay; the wine box IS the dialog card. */
+.ih-modal-overlay { position: fixed; inset: 0; z-index: 200; background: rgba(58,15,20,0.55); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.ih-modal-card { position: relative; width: 100%; max-width: 440px; }
+.ih-modal-subscribe { border-radius: var(--radius-md); padding: 22px 24px; box-shadow: 0 18px 50px rgba(58,15,20,0.35); }
+.ih-root .ih-modal-close { position: absolute; top: 8px; right: 10px; z-index: 1; font-size: 20px; line-height: 1; color: var(--cream-muted); padding: 4px 8px; }
+.ih-root .ih-modal-close:hover { color: var(--cream); }
+
 /* ─── Footer ────────────────────────────────────────────────── */
 .ih-footer { background: var(--wine-darkest); color: var(--cream); margin-top: 56px; }
 .ih-footer-inner { max-width: var(--max-content); margin: 0 auto; padding: 40px 28px 24px; display: flex; gap: 3rem; flex-wrap: wrap; }

@@ -46,10 +46,14 @@ test.describe("materials", () => {
     await expect(page).toHaveURL(/methodology/);
   });
 
-  test("unknown material slug shows not-found, unrated stays hidden", async ({
+  test("unknown material slug returns a real 404, unrated stays hidden", async ({
     page,
   }) => {
-    await page.goto("/intelligence/materials/unobtainium");
-    await expect(page.getByText("Material not found.")).toBeVisible();
+    // SSR pass (2026-12-04): unknown slugs are server-side notFound() —
+    // a true 404 status (what crawlers need), no longer the client-side
+    // soft "Material not found." message with a 200.
+    const resp = await page.goto("/intelligence/materials/unobtainium");
+    expect(resp?.status()).toBe(404);
+    await expect(page.getByText(/not.*found/i).first()).toBeVisible();
   });
 });

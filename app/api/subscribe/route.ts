@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
@@ -5,10 +6,20 @@ import { NextRequest, NextResponse } from "next/server";
  * Resend key never reaches the browser. Single opt-in: add the email to a
  * Resend Audience, then send one welcome email.
  *
+ * 2026-12-04 (Nicole): the welcome template now lives HERE and only here —
+ * the Resend-hosted template + RESEND_WELCOME_TEMPLATE_ID dual path was
+ * removed (two drifting copies of the same email, and dashboard sends
+ * could leak raw {{{WHAT_LINE}}} tokens). The welcome email now carries a
+ * real one-click unsubscribe link (HMAC-signed, see /api/unsubscribe) and
+ * List-Unsubscribe headers; the old "ignore this email and you won't be
+ * contacted again" footer was simply false — the contact was already in
+ * the audience.
+ *
  * Env (frontend .env.local + Vercel):
  *   RESEND_API_KEY      — Resend secret
  *   RESEND_AUDIENCE_ID  — the audience contacts land in
  *   RESEND_FROM         — verified sender, e.g. "Mineral Risk Analytics <hello@yourdomain.com>"
+ *   UNSUBSCRIBE_SECRET  — HMAC key for unsubscribe links (any long random string)
  *
  * NOTE: Resend contacts have no arbitrary metadata field, so the
  * `company` a user tracks is NOT durably stored here — it only
@@ -24,6 +35,13 @@ function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string),
   );
+}
+
+/** Signs an email for the one-click unsubscribe link. Not exported —
+ *  Next route files may only export handlers — so the matching one-liner
+ *  in app/api/unsubscribe/route.ts must stay in sync with this. */
+function unsubscribeToken(email: string, secret: string): string {
+  return createHmac("sha256", secret).update(email).digest("hex");
 }
 
 export async function POST(req: NextRequest) {
@@ -44,7 +62,8 @@ export async function POST(req: NextRequest) {
   const key = process.env.RESEND_API_KEY;
   const audienceId = process.env.RESEND_AUDIENCE_ID;
   const from = process.env.RESEND_FROM;
-  if (!key || !audienceId || !from) {
+  const unsubSecret = process.env.UNSUBSCRIBE_SECRET;
+  if (!key || !audienceId || !from || !unsubSecret) {
     // Loud, not silent — a misconfigured deploy shouldn't look "subscribed".
     return NextResponse.json(
       { error: "Subscriptions aren’t configured yet — check back soon." },
@@ -79,6 +98,7 @@ export async function POST(req: NextRequest) {
   // layout, fully inlined styles, Georgia stack, no webfonts or images.
   // SITE_URL: set NEXT_PUBLIC_SITE_URL in env; falls back to the hub path.
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mineralriskanalytics.com";
+  const unsubUrl = `${site}/api/unsubscribe?e=${encodeURIComponent(email)}&t=${unsubscribeToken(email, unsubSecret)}`;
   const what = company
     ? `updates whenever new intelligence tags <strong style="color:#4A1419">${escapeHtml(company)}</strong>`
     : "one monthly digest — the analysis, signals, and reports that mattered across battery mineral supply chains";
@@ -115,7 +135,10 @@ export async function POST(req: NextRequest) {
         </td></tr>
         <tr><td style="padding:20px 8px 0">
           <p style="font-family:Georgia,'Times New Roman',serif;font-size:12px;line-height:1.6;color:#9E7B72;margin:0">
-            You’re receiving this because this address was subscribed at ${site.replace(/^https?:\/\//, "")}. If this wasn’t you, ignore this email and you won’t be contacted again.
+            You’re receiving this because this address was subscribed at ${site.replace(/^https?:\/\//, "")}.
+            Not you, or changed your mind?
+            <a href="${unsubUrl}" style="color:#9E7B72;text-decoration:underline">Unsubscribe</a>
+            — one click, and you’re off the list.
           </p>
         </td></tr>
       </table>
@@ -124,37 +147,21 @@ export async function POST(req: NextRequest) {
 </body>
 </html>`;
 
-  // Prefer the Resend-hosted template when configured (Templates feature,
-  // 2026): set RESEND_WELCOME_TEMPLATE_ID to the published template's id or
-  // alias. The template declares one variable, WHAT_LINE (string, with a
-  // digest-copy fallback). If the template send fails for any reason we
-  // fall back to the inline HTML above — the subscriber never notices.
-  const templateId = process.env.RESEND_WELCOME_TEMPLATE_ID;
-  const whatLine = company
-    ? `updates whenever new intelligence tags ${escapeHtml(company)}`
-    : "one monthly digest — the analysis, signals, and reports that mattered across battery mineral supply chains";
   try {
-    let sent = false;
-    if (templateId) {
-      const tRes = await fetch(`${RESEND}/emails`, {
-        method: "POST",
-        headers: auth,
-        body: JSON.stringify({
-          from,
-          to: email,
-          subject,
-          template: { id: templateId, variables: { WHAT_LINE: whatLine } },
-        }),
-      });
-      sent = tRes.ok;
-    }
-    if (!sent) {
-      await fetch(`${RESEND}/emails`, {
-        method: "POST",
-        headers: auth,
-        body: JSON.stringify({ from, to: email, subject, html }),
-      });
-    }
+    await fetch(`${RESEND}/emails`, {
+      method: "POST",
+      headers: auth,
+      body: JSON.stringify({
+        from,
+        to: email,
+        subject,
+        html,
+        headers: {
+          "List-Unsubscribe": `<${unsubUrl}>`,
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+      }),
+    });
   } catch {
     /* subscription is saved; welcome email is secondary */
   }
